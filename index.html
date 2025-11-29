@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Co-Pilot Account Manager</title>
+    <!-- Tailwind CSS for rapid styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Slate-100 */
+        }
+        
+        /* Custom scrollbar for table container */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .glass-panel {
+            background: white;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        .status-badge {
+            transition: all 0.2s;
+        }
+
+        /* Animation for rows */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-row {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Top Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 text-white p-2 rounded-lg">
+                        <i class="fa-solid fa-robot text-xl"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-slate-900">Co-Pilot Manager</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-sm text-slate-500 hidden sm:block">
+                        <i class="fa-regular fa-calendar mr-1"></i> Today: <span id="current-date"></span>
+                    </div>
+                    <button class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-full transition-colors relative">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="absolute top-1 right-1 h-2.5 w-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <!-- Total Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-blue-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">Total Accounts</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" id="stat-total">0</h3>
+                    </div>
+                    <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-emerald-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">Active / Good</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" id="stat-active">0</h3>
+                    </div>
+                    <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <i class="fa-solid fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expired Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-red-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">Expired / Risk</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" id="stat-expired">0</h3>
+                    </div>
+                    <div class="p-2 bg-red-50 text-red-600 rounded-lg">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completed Card -->
+            <div class="glass-panel rounded-xl p-5 border-l-4 border-indigo-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-400 uppercase">100% Completed</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" id="stat-completed">0</h3>
+                    </div>
+                    <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
+            <div class="relative w-full sm:w-96">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="search-input" placeholder="Search emails..." class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow">
+            </div>
+            
+            <div class="flex gap-2 w-full sm:w-auto">
+                <select id="filter-status" class="bg-white border border-slate-300 text-slate-700 py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm flex-1 sm:flex-initial">
+                    <option value="all">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="completed">Completed</option>
+                    <option value="expired">Expired</option>
+                </select>
+                <button onclick="renderTable()" class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 py-2 px-4 rounded-lg transition-colors text-sm">
+                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Section - Desktop -->
+        <div class="glass-panel rounded-xl overflow-hidden hidden md:block">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="p-4 font-semibold">ID</th>
+                            <th class="p-4 font-semibold">Account Email</th>
+                            <th class="p-4 font-semibold">Limit Refresh</th>
+                            <th class="p-4 font-semibold">Time Remaining</th>
+                            <th class="p-4 font-semibold">Status</th>
+                            <th class="p-4 font-semibold text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="account-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Rows inserted by JS -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Empty State (Hidden by default) -->
+            <div id="empty-state" class="hidden p-12 text-center">
+                <div class="inline-block p-4 rounded-full bg-slate-100 text-slate-400 mb-3">
+                    <i class="fa-solid fa-inbox text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-medium text-slate-900">No accounts found</h3>
+                <p class="text-slate-500">Try adjusting your search or filters.</p>
+            </div>
+        </div>
+
+        <!-- Card Layout - Mobile -->
+        <div id="mobile-cards" class="md:hidden space-y-3">
+            <!-- Cards inserted by JS -->
+        </div>
+        
+        <!-- Empty State Mobile -->
+        <div id="empty-state-mobile" class="hidden md:hidden glass-panel rounded-xl p-8 text-center">
+            <div class="inline-block p-4 rounded-full bg-slate-100 text-slate-400 mb-3">
+                <i class="fa-solid fa-inbox text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-medium text-slate-900">No accounts found</h3>
+            <p class="text-slate-500 text-sm">Try adjusting your search or filters.</p>
+        </div>
+    </main>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-3 z-50">
+        <i class="fa-solid fa-circle-check text-green-400"></i>
+        <span id="toast-message">Action successful</span>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- 1. Data Initialization ---
+        // Raw data strings from user request
+        const rawData = [
+            "1.jaxalex799@gmail.com---> Limit refresh on 24-12-2025",
+            "2.java87471@gmail.com----> Limit refresh on 11-12-2025",
+            "3.mi6381176@gmail.com----> Limit refresh on 08-12-2025 --->100% completed",
+            "4.mofijul.octopidigital@gmail.com---> Limit refresh on 27-12-2025",
+            "5.oppdd319@gmail.com--> Limit refresh on 26-12-2025",
+            "6.jonyee333@gmail.com--> Limit refresh on 05-12-2025",
+            "7.twogit6@gmail.com--> Limit refresh on 16-12-2025--->100% completed",
+            "8.hkk13545@gmail.com--> Limit refresh on 21-12-2025",
+            "9.abirkhan6788@gmail.com --> Limit refresh on 28-12-2025",
+            "10.kamlakhan879@gmail.com--> Limit refresh on 03-12-2025"
+        ];
+
+        let accounts = [];
+
+        // --- 2. Helper Functions ---
+
+        // Parse date string DD-MM-YYYY to JS Date object
+        function parseDate(dateStr) {
+            const parts = dateStr.trim().split('-');
+            // new Date(year, monthIndex, day)
+            return new Date(parts[2], parts[1] - 1, parts[0]);
+        }
+
+        // Parse raw strings into objects
+        function processData() {
+            accounts = rawData.map(line => {
+                // Regex to extract parts
+                // 1. ID (digits at start)
+                // 2. Email (until arrow)
+                // 3. Date (DD-MM-YYYY)
+                // 4. Completed flag
+                
+                // Remove arrows and extra spaces for easier parsing logic
+                const cleanLine = line.replace(/-+>/g, '|').replace(/-->/g, '|');
+                
+                // Extract ID
+                const idMatch = cleanLine.match(/^(\d+)\./);
+                const id = idMatch ? idMatch[1] : '0';
+
+                // Extract Email
+                // Remove ID part first
+                let remaining = cleanLine.replace(/^\d+\./, '').trim();
+                const parts = remaining.split('|');
+                
+                const email = parts[0].trim();
+                
+                let dateStr = "";
+                let isCompleted = false;
+
+                // Loop through remaining parts to find date and status
+                for (let i = 1; i < parts.length; i++) {
+                    const part = parts[i].trim();
+                    if (part.toLowerCase().includes("limit refresh on")) {
+                        const dateMatch = part.match(/(\d{2}-\d{2}-\d{4})/);
+                        if (dateMatch) dateStr = dateMatch[1];
+                    }
+                    if (part.includes("100% completed")) {
+                        isCompleted = true;
+                    }
+                }
+
+                const refreshDate = parseDate(dateStr);
+                
+                return {
+                    id,
+                    email,
+                    dateStr,
+                    refreshDate,
+                    isCompleted
+                };
+            });
+        }
+
+        // Format Date for display
+        function formatDateDisplay(dateObj) {
+            return dateObj.toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        // Calculate Status
+        function getStatus(account) {
+            if (account.isCompleted) return 'completed';
+            
+            const now = new Date();
+            // Reset time part for accurate day comparison
+            now.setHours(0,0,0,0);
+            const target = new Date(account.refreshDate);
+            target.setHours(0,0,0,0);
+
+            if (target < now) return 'expired';
+            
+            // If date is within 3 days, mark as urgent/upcoming
+            const diffTime = target - now;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+            
+            if (diffDays <= 3) return 'urgent';
+            return 'active';
+        }
+
+        function getDaysRemaining(dateObj) {
+            const now = new Date();
+            now.setHours(0,0,0,0);
+            const target = new Date(dateObj);
+            target.setHours(0,0,0,0);
+            
+            const diffTime = target - now;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) return Math.abs(diffDays) + ' days ago';
+            if (diffDays === 0) return 'Today';
+            return diffDays + ' days';
+        }
+
+        // --- 3. UI Rendering ---
+
+        function renderTable() {
+            const tbody = document.getElementById('account-table-body');
+            const mobileCards = document.getElementById('mobile-cards');
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            const filterVal = document.getElementById('filter-status').value;
+            
+            tbody.innerHTML = '';
+            mobileCards.innerHTML = '';
+            
+            let visibleCount = 0;
+            let stats = { total: accounts.length, active: 0, expired: 0, completed: 0 };
+
+            accounts.forEach((acc, index) => {
+                const status = getStatus(acc);
+                
+                // Update stats
+                if (status === 'completed') stats.completed++;
+                else if (status === 'expired') stats.expired++;
+                else stats.active++;
+
+                // Filtering Logic
+                if (filterVal !== 'all' && filterVal !== status && !(filterVal === 'active' && status === 'urgent')) return;
+                if (!acc.email.toLowerCase().includes(searchVal)) return;
+
+                visibleCount++;
+
+                // Styling based on status
+                let statusBadge = '';
+                let rowClass = 'hover:bg-slate-50 transition-colors animate-row';
+                let timeClass = 'text-slate-600';
+                let borderColor = 'border-blue-500';
+
+                switch(status) {
+                    case 'completed':
+                        statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800"><i class="fa-solid fa-check mr-1"></i> Completed</span>`;
+                        borderColor = 'border-indigo-500';
+                        break;
+                    case 'expired':
+                        statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"><i class="fa-solid fa-times mr-1"></i> Expired</span>`;
+                        timeClass = 'text-red-600 font-medium';
+                        borderColor = 'border-red-500';
+                        break;
+                    case 'urgent':
+                        statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1"></i> Due Soon</span>`;
+                        timeClass = 'text-amber-600 font-bold';
+                        borderColor = 'border-amber-500';
+                        break;
+                    case 'active':
+                    default:
+                        statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800"><i class="fa-solid fa-sync mr-1"></i> Active</span>`;
+                        borderColor = 'border-emerald-500';
+                        break;
+                }
+
+                // Desktop Row HTML
+                const row = document.createElement('tr');
+                row.className = rowClass;
+                row.style.animationDelay = `${index * 50}ms`;
+                row.innerHTML = `
+                    <td class="p-4 text-slate-500 font-mono text-xs">#${acc.id}</td>
+                    <td class="p-4">
+                        <div class="flex items-center">
+                            <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3 text-xs font-bold">
+                                ${acc.email.charAt(0).toUpperCase()}
+                            </div>
+                            <span class="font-medium text-slate-700">${acc.email}</span>
+                        </div>
+                    </td>
+                    <td class="p-4 text-slate-600 text-sm">
+                        <i class="fa-regular fa-calendar-alt text-slate-400 mr-1"></i> ${formatDateDisplay(acc.refreshDate)}
+                    </td>
+                    <td class="p-4 ${timeClass} text-sm">
+                        ${getDaysRemaining(acc.refreshDate)}
+                    </td>
+                    <td class="p-4">
+                        ${statusBadge}
+                    </td>
+                    <td class="p-4 text-right">
+                        <button onclick="copyEmail('${acc.email}')" class="text-slate-400 hover:text-blue-600 transition-colors p-2 rounded hover:bg-blue-50" title="Copy Email">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+
+                // Mobile Card HTML
+                const card = document.createElement('div');
+                card.className = `glass-panel rounded-xl p-4 border-l-4 ${borderColor} animate-row`;
+                card.style.animationDelay = `${index * 50}ms`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm font-bold flex-shrink-0">
+                                ${acc.email.charAt(0).toUpperCase()}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-medium text-slate-700 text-sm break-all">${acc.email}</div>
+                                <div class="text-xs text-slate-500 font-mono mt-0.5">#${acc.id}</div>
+                            </div>
+                        </div>
+                        <button onclick="copyEmail('${acc.email}')" class="text-slate-400 hover:text-blue-600 transition-colors p-2 rounded hover:bg-blue-50 flex-shrink-0" title="Copy Email">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500 text-xs">Limit Refresh</span>
+                            <span class="text-slate-700 font-medium text-xs">
+                                <i class="fa-regular fa-calendar-alt text-slate-400 mr-1"></i>${formatDateDisplay(acc.refreshDate)}
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500 text-xs">Time Remaining</span>
+                            <span class="${timeClass} font-medium text-xs">${getDaysRemaining(acc.refreshDate)}</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-2">
+                            <span class="text-slate-500 text-xs">Status</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                `;
+                mobileCards.appendChild(card);
+            });
+
+            // Handle Empty State
+            if (visibleCount === 0) {
+                document.getElementById('empty-state').classList.remove('hidden');
+                document.getElementById('empty-state-mobile').classList.remove('hidden');
+            } else {
+                document.getElementById('empty-state').classList.add('hidden');
+                document.getElementById('empty-state-mobile').classList.add('hidden');
+            }
+
+            // Update Stats Display
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-active').textContent = stats.active;
+            document.getElementById('stat-expired').textContent = stats.expired;
+            document.getElementById('stat-completed').textContent = stats.completed;
+        }
+
+        // --- 4. Interactions ---
+
+        function copyEmail(email) {
+            // Using modern Clipboard API with fallback
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(email).then(() => {
+                    showToast(`Copied: ${email}`);
+                });
+            } else {
+                // Fallback for some iframe environments
+                const textArea = document.createElement("textarea");
+                textArea.value = email;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`Copied: ${email}`);
+                } catch (err) {
+                    showToast('Failed to copy', true);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            
+            msgEl.textContent = message;
+            
+            // Reset classes
+            toast.className = `fixed bottom-5 right-5 px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 flex items-center gap-3 z-50 ${isError ? 'bg-red-600 text-white' : 'bg-slate-800 text-white'}`;
+            
+            // Show
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            // Hide after 3s
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- 5. Initialization ---
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set current date in header
+            const today = new Date();
+            document.getElementById('current-date').textContent = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+            processData();
+            renderTable();
+
+            // Event Listeners for Filters
+            document.getElementById('search-input').addEventListener('input', renderTable);
+            document.getElementById('filter-status').addEventListener('change', renderTable);
+        });
+
+    </script>
+</body>
+</html>
